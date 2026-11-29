@@ -161,10 +161,70 @@ while IFS= read -r skill_file; do
   else
     report fail "$skill_directory has frontmatter name '${declared_name:-missing}'" "set name: $skill_directory in $skill_file"
   fi
+  declared_description=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } NR > 1 && /^description:[[:space:]]*[^[:space:]]/ { print "yes"; exit }' "$skill_file")
+  if [[ "$declared_description" == "yes" ]]; then
+    report ok "$skill_directory has a frontmatter description"
+  else
+    report fail "$skill_directory has no frontmatter description" "add a description: line to the frontmatter in $skill_file"
+  fi
 done < <(find "$root/.pi/skills" -mindepth 2 -maxdepth 2 -name SKILL.md -print 2>/dev/null | sort)
 
 if (( skill_count == 0 )); then
   report fail "no ACP-owned skills found" "add .pi/skills/acp-*/SKILL.md"
+fi
+
+ste_lint="$root/.pi/skills/acp-ste100/scripts/ste-lint.py"
+if [[ -f "$ste_lint" ]]; then
+  if command -v python3 >/dev/null 2>&1; then
+    if python3 "$ste_lint" --selftest >/dev/null 2>&1; then
+      report ok "acp-ste100 linter self-test passes"
+    else
+      report fail "acp-ste100 linter self-test fails" "run: python3 $ste_lint --selftest"
+    fi
+  else
+    report warn "python3 not found; acp-ste100 linter self-test skipped" "install Python 3"
+  fi
+fi
+
+section "Markdown"
+# Prose paragraphs stay on one line. Report a prose line that continues on
+# the next line. Skip code fences, lists, tables, headings, quotes, HTML, and
+# indented lines. Skip the vendored acp-ste100 skill.
+wrapped_files=()
+while IFS= read -r markdown_file; do
+  [[ -z "$markdown_file" ]] && continue
+  case "$markdown_file" in
+    .pi/skills/acp-ste100/*) continue ;;
+  esac
+  [[ -f "$root/$markdown_file" ]] || continue
+  wrapped_line=$(awk '
+    function prose(line) {
+      if (line ~ /^[[:space:]]*$/) return 0
+      if (line ~ /^([[:space:]]|#|>|\||<|-|\*|\+|[0-9]+[.)][[:space:]])/) return 0
+      return 1
+    }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; previous = 0; next }
+    fence { next }
+    NR == 1 && $0 == "---" { front = 1; next }
+    front { if ($0 == "---") front = 0; next }
+    {
+      current = prose($0)
+      if (previous && current) { print NR - 1; found = 1; exit }
+      previous = current
+    }
+    END { exit found ? 0 : 1 }
+  ' "$root/$markdown_file")
+  if [[ -n "$wrapped_line" ]]; then
+    wrapped_files+=("$markdown_file:$wrapped_line")
+  fi
+done < <(git -C "$root" ls-files --cached --others --exclude-standard -- '*.md' 2>/dev/null)
+if (( ${#wrapped_files[@]} == 0 )); then
+  report ok "no hard-wrapped Markdown prose found"
+else
+  for wrapped_entry in "${wrapped_files[@]}"; do
+    markdown_file=${wrapped_entry%:*}
+    report warn "$markdown_file: prose may be hard-wrapped (first at line ${wrapped_entry##*:})" "join each prose paragraph into one line"
+  done
 fi
 
 section "Submodules"
@@ -192,6 +252,11 @@ else
       fi
       if [[ -e "$absolute/.git" ]]; then
         report ok "$path is initialized"
+        if [[ -n "$(git -C "$absolute" status --porcelain 2>/dev/null)" ]]; then
+          report warn "$path has uncommitted changes (hidden by ignore = all)" "run: git -C $path status --short"
+        else
+          report ok "$path has no uncommitted changes"
+        fi
       else
         report fail "$path is not initialized" "run: git submodule update --init --recursive"
       fi

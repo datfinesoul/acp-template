@@ -96,10 +96,43 @@ Use category-prefixed identifiers when a response contains multiple lists. Each 
 - Explain the main source of complexity when it helps.
 - Never use hours or other time estimates.
 
+## Task routing
+
+Identify the task type before you start. Then load the listed skills and run the listed checks.
+
+| Task type | Examples | Load | Check before you report done |
+|---|---|---|---|
+| Read-only question | Explain, review, compare, investigate | `acp-ste100` | Cite the files, commands, or URLs that you inspected. Make no changes. |
+| Super-repo change | `AGENTS.md`, skills, scripts, templates, settings | `acp-ste100` | Run `scripts/is-it-ready.bash`. Show the diff summary. |
+| Submodule operation | Clone, initialize, add, update a submodule | `acp-submodule-workflow` | Run `scripts/is-it-ready.bash`. Run `git -C <path> status --short` for each changed submodule. |
+| Submodule code change | Edit application code in a submodule | The submodule's own instructions | Run the submodule's own tests or checks. Run `scripts/is-it-ready.bash`. |
+| New repository or settings | Create a repository, apply rulesets | `acp-repo-template` | Read back the effective settings from GitHub. |
+
+- If a task has more than one type, apply the rules for each type.
+- If no type fits, state your assumed type and its checks before you start.
+- Before you edit a shared file, list what uses it. Shared files are `AGENTS.md`, skills, scripts, and templates.
+
+## Proof of work
+
+- Check the real result. Run the script, read the actual value, or inspect the diff.
+- Do not use a substitute as proof. A self-report, a cached output, or "it parses" is not proof.
+- In the final reply, give each check as a command and its result.
+- Label each claim that you did not check as `inferred` or `not verified`.
+- If a check fails, examine the check method before you change the system.
+- Do not give the user a check that you can run yourself.
+
+## Encode repeated lessons
+
+- When the same correction occurs a second time, encode it as a check. Do not only add more text.
+- Use this order of preference: a check in `scripts/is-it-ready.bash`, a small script, then a rule in `AGENTS.md` or a skill.
+- Keep each new check small and deterministic. Give each failure a suggested fix.
+- A check that a project cannot satisfy yet must report `[warn]`, not `[fail]`.
+
 ## Readiness
 
 - Run `scripts/is-it-ready.bash` before you report work as done.
 - The script checks the super-repo only. It does not test submodule internals.
+- The script warns about uncommitted changes in submodules because `ignore = all` hides them from the super-repo.
 - The script is intentionally minimal. Add checks as the project grows.
 - The checks encode the template baseline. When the project intentionally changes a file that a check validates, update the check. Do not revert a project file to satisfy a stale check.
 - Resolve every `[fail]`. Review every `[warn]`.
