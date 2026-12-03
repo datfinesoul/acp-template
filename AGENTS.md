@@ -54,6 +54,7 @@ This repository holds instructions, configuration, and Pi resources. Application
   - `acp-submodule-workflow` for submodule operations.
   - `acp-repo-template` for a new repository or canonical GitHub settings.
   - `acp-ste100` for agent-authored text.
+- `acp-handoff` is experimental. Use it only when the user asks for a handoff or checkpoint. It writes a new checkpoint file under `notes/handoff/`. It then suggests outdated handoffs to remove and removes only the files that the user approves.
 - Use `/skill:<name>` to load a skill explicitly.
 - Skills are project-local. They are not global installs or module packages.
 
@@ -153,3 +154,22 @@ Identify the task type before you start. Then load the listed skills and run the
 - Set the repository description and topics.
 - Verify the effective settings after you apply them.
 - Do not create Pi extension module layout or CI unless the user asks.
+
+<!-- pi-questions:decision-rule:start -->
+## Decision questions
+
+Use `ask_user_question` only when missing information or an unresolved user decision materially affects the work.
+Do not ask the user to confirm a clear read-only request.
+Do not ask the user to repeat a decision they already made.
+Follow any separate access or approval requirements.
+Do not list open decisions as prose, except as allowed below.
+Write one short message before the tool call with the context the user needs to decide. It does not replace the tool call.
+Frame the context message with "**╭─ ◇ Context for the next question**" on its own line above the context and "**╰─ Your choice follows below ↓**" on its own line below it. Put a blank line between each label and the context. Keep this frame outside the tool call and its details field.
+Ask one question per tool call.
+Give options when the choices are known.
+If the user replies with a question or asks for clarification, answer it in prose and end the turn.
+For clarification replies, do not repeat or rephrase the pending decision in that turn, and wait for the user's next message.
+If the user cancels, do not repeat or rephrase the question unless the user requests it.
+After clarification or cancellation, you may briefly state that the decision remains open in prose.
+
+<!-- pi-questions:decision-rule:end -->

@@ -64,6 +64,9 @@ Load the matching skill before the related work:
 | `acp-submodule-workflow` | Cloning, initializing, adding, updating, or troubleshooting submodules |
 | `acp-repo-template` | Creating a new repository or applying the canonical GitHub settings |
 | `acp-ste100` | Writing or changing any agent-authored text |
+| `acp-handoff` | Experimental. Only when the user asks for a handoff or checkpoint. Saves a self-contained checkpoint so a fresh agent can resume the task |
+
+The handoff skill writes a new dated file under `notes/handoff/`. It uses only local read-only inspection. It does not rerun tests, contact remote services, or continue the work. After it writes the file, it suggests outdated handoffs to remove. It removes a file only after you approve it.
 
 ACP-owned skills use the `acp-` prefix. User and project skills may use other names. Use `/skill:<name>` to load a skill explicitly.
 
