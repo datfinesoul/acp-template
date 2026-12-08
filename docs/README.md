@@ -49,7 +49,7 @@ git submodule add -b main <repo-url> <path>
 git config -f .gitmodules submodule.<path>.ignore all
 ```
 
-Update all clean submodules:
+Update all clean submodules to their configured branches. This script is the only approved update method. Agents run it only when you ask.
 
 ```bash
 scripts/update-submodules.bash
@@ -84,6 +84,10 @@ Give a complexity estimate before major work starts, so the user can decide if t
 ## Git rules
 
 The agent never commits, pushes, tags, or commits submodule pointer updates. Only the user commits and pushes. The agent may clone, initialize, add, and update submodules, but those operations must not create commits, tags, or remote refs.
+
+## Safety limits
+
+The rules in `AGENTS.md` and the skills direct the agent. They are not a sandbox. Pi does not enforce them. Enabled tools run with the operating-system permissions of the Pi process. For example, an agent with the `bash` tool can technically run `git push`, even though the rules forbid it. When a mistake would be costly, add a technical control. Examples: a container, a restricted user account, read-only credentials, or an extension that asks for approval before a tool runs.
 
 ## Before you finish
 
