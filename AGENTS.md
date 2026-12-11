@@ -76,6 +76,7 @@ This repository holds instructions, configuration, and Pi resources. Application
   - `acp-repo-template` for a new repository or canonical GitHub settings.
   - `acp-ste100` for agent-authored text.
 - `acp-handoff` is experimental. Use it only when the user asks for a handoff or checkpoint. It writes a new checkpoint file under `notes/handoff/`. It then suggests outdated handoffs to remove and removes only the files that the user approves.
+- `acp-issue-authoring` is optional. Use it only when the user asks to write or publish an issue. It drafts in the reply, asks for publication approval separately, publishes once, and verifies the result.
 - Use `/skill:<name>` to load a skill explicitly.
 - Skills are project-local. They are not global installs or module packages.
 
@@ -87,6 +88,34 @@ This repository holds instructions, configuration, and Pi resources. Application
 - Do not rewrite verbatim user text, code, identifiers, paths, or command syntax.
 - Keep prose paragraphs on one line. Do not hard-wrap Markdown.
 - Use GitHub Flavored Markdown.
+
+## Procedures for the user
+
+- When the user must run steps, give the complete procedure for the current stage.
+- State the prerequisites and the directory or account where each step runs.
+- Guard each directory change. Example: `cd <path> || exit 1`.
+- State the expected result of each step, and when to stop.
+- Keep each approval gate separate. Do not combine approvals.
+- Do not pause only to announce that approved work continues.
+
+## Documentation for people
+
+- Write runbooks and READMEs for the person who reads them.
+- Do not state agent-only rules as rules for people. Keep real safety requirements and approval gates.
+- Before a bulk rewrite or a large restructure of Markdown, propose it and get approval.
+- A request to change one part does not authorize changes to unrelated content.
+
+## Shared updates
+
+- Shared updates are text that other people read, such as issue comments and pull request descriptions.
+- Include decisions, relevant findings, outcomes, risks, and remaining work.
+- Include local tool details only when they change the outcome or require reader action.
+- Keep full proof of work in the reply to the user. A shared update does not replace it.
+- In pull requests, follow the repository's pull request template. Its test steps are reader actions.
+- Find the template in the repository root, `docs/`, or `.github/`. GitHub supports two methods:
+  - One template: `pull_request_template.md`. Example: `.github/PULL_REQUEST_TEMPLATE.md`.
+  - Several templates in a `PULL_REQUEST_TEMPLATE/` directory. Select one with `gh pr create --template <file>`.
+- If a template is meant for agents, use it. Example: a file name that contains `agent`. If no such template exists, use the default template.
 
 ## Response item identifiers
 
