@@ -76,21 +76,22 @@ After adding:
 | Action | Command |
 |--------|---------|
 | Initialize after clone | `git submodule update --init --recursive` |
-| Update all to latest remote | `git submodule update --remote` |
-| Pull a specific submodule | `cd <name> && git pull origin main` |
+| Update all to latest remote | `scripts/update-submodules.bash` (only when the user asks) |
 | Check submodule status | `git submodule status` |
 | Run a command in every submodule | `git submodule foreach 'git status'` |
 
 ## Update all submodules
 
-Run `scripts/update-submodules.bash` from the super-repo root. It skips dirty working trees. It checks out the configured branch. It fast-forwards only. It prints a summary. It never commits or pushes.
+Use `scripts/update-submodules.bash` for every submodule update. It is the only approved way to update submodules or move them to their configured branches. Run it only when the user asks for an update. Do not run `git checkout` or `git pull` in a submodule by hand.
+
+Run the script from the super-repo root. It skips dirty working trees. It checks out the configured branch. It fast-forwards only. It prints a summary. It never commits or pushes.
 
 ## Working inside a submodule
 
+Work on the branch that is checked out. Do not switch branches or pull on your own initiative.
+
 ```bash
-cd <name>
-git checkout <configured-branch>
-git pull
+git -C <name> status --short --branch
 # Make and validate changes.
 ```
 
@@ -100,8 +101,9 @@ Never commit, push, or tag in the super-repo or in a submodule, even when asked 
 
 | Problem | Fix |
 |---------|-----|
-| Detached HEAD in submodule | `cd <name> && git checkout main && git pull` |
+| Detached HEAD in submodule | Usually temporary. Report it. When the user asks, run `scripts/update-submodules.bash` to move the submodule to its configured branch. |
 | Submodule shows dirty in super-repo | Expected. `ignore = all` suppresses this. If it still shows, confirm `.gitmodules` has `ignore = all` for that entry. |
 | Submodule directory is empty | `git submodule update --init --recursive` |
+| Submodule origin differs from `.gitmodules` | `git submodule sync <name>` |
 | Push rejected (remote diverged) | The user runs `cd <name> && git pull --rebase origin main`, then pushes. |
 | Forgot `.gitignore` before first commit | The user runs, inside the submodule: `git rm -r --cached .`, add `.gitignore`, commit. |

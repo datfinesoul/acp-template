@@ -83,6 +83,17 @@ for file in "${required_files[@]}"; do
   fi
 done
 
+# Scripts in scripts/ are run directly, so each one must be executable.
+while IFS= read -r script_file; do
+  [[ -z "$script_file" ]] && continue
+  relative_script=${script_file#"$root"/}
+  if [[ -x "$script_file" ]]; then
+    report ok "$relative_script is executable"
+  else
+    report fail "$relative_script is not executable" "run: chmod +x $relative_script"
+  fi
+done < <(find "$root/scripts" -maxdepth 1 -type f \( -name '*.bash' -o -name '*.sh' \) -print 2>/dev/null | sort)
+
 if [[ -f "$root_readme" ]]; then
   report ok "root README.md present"
   if [[ -f "$docs_readme" ]]; then
@@ -256,6 +267,17 @@ else
           report warn "$path has uncommitted changes (hidden by ignore = all)" "run: git -C $path status --short"
         else
           report ok "$path has no uncommitted changes"
+        fi
+        expected_url=$(git config --file "$gitmodules" --get "submodule.$name.url" || true)
+        actual_url=$(git -C "$absolute" remote get-url origin 2>/dev/null || true)
+        if [[ -z "$expected_url" ]]; then
+          report fail "$path has no url in .gitmodules" "set submodule.$name.url in .gitmodules"
+        elif [[ "$expected_url" == ./* || "$expected_url" == ../* ]]; then
+          report warn "$path uses a relative url; origin check skipped" "compare: git -C $path remote get-url origin"
+        elif [[ "$actual_url" == "$expected_url" ]]; then
+          report ok "$path origin matches .gitmodules"
+        else
+          report fail "$path origin '${actual_url:-missing}' differs from .gitmodules '$expected_url'" "run: git submodule sync $path"
         fi
       else
         report fail "$path is not initialized" "run: git submodule update --init --recursive"

@@ -40,7 +40,7 @@ ACP means agent control plane. An ACP repository holds the instructions, configu
 - Each `.gitmodules` entry must have `branch` and `ignore = all`.
 - `ignore = all` hides changes inside submodules from the super-repo.
 - Do not add nested submodules.
-- Do not commit submodule pointer updates. The user commits and pushes.
+- The agent never commits submodule pointer updates. You review and commit them.
 
 Add a submodule from an existing remote:
 
@@ -49,7 +49,7 @@ git submodule add -b main <repo-url> <path>
 git config -f .gitmodules submodule.<path>.ignore all
 ```
 
-Update all clean submodules:
+Update all clean submodules to their configured branches. This script is the only approved update method. Agents run it only when you ask.
 
 ```bash
 scripts/update-submodules.bash
@@ -65,6 +65,7 @@ Load the matching skill before the related work:
 | `acp-repo-template` | Creating a new repository or applying the canonical GitHub settings |
 | `acp-ste100` | Writing or changing any agent-authored text |
 | `acp-handoff` | Experimental. Only when the user asks for a handoff or checkpoint. Saves a self-contained checkpoint so a fresh agent can resume the task |
+| `acp-issue-authoring` | Optional. Only when you ask to write or publish an issue. Drafts in the reply, asks before it publishes, and verifies the published issue |
 
 The handoff skill writes a new dated file under `notes/handoff/`. It uses only local read-only inspection. It does not rerun tests, contact remote services, or continue the work. After it writes the file, it suggests outdated handoffs to remove. It removes a file only after you approve it.
 
@@ -72,18 +73,19 @@ ACP-owned skills use the `acp-` prefix. User and project skills may use other na
 
 ## Communication
 
-- Use `acp-ste100` for all agent-authored text.
-- The user can override the standard for a request or thread.
-- Do not rewrite verbatim user text, code, identifiers, paths, or command syntax.
-- Keep prose paragraphs on one line. Do not hard-wrap Markdown.
+Agents write all text with the `acp-ste100` standard. They keep prose paragraphs on one line. They do not rewrite your verbatim text, code, identifiers, paths, or command syntax. You can override the standard for a request or thread.
 
 ## Complexity estimates
 
-Give a complexity estimate before major work starts, so the user can decide if the work is worth it. Report complexity as exactly one of: `low`, `medium`, `hard`, `too-complex`. Use `too-complex` when the work is too large or too risky to be worth the change. Do not give an estimate after the work is done. Never use hours or other time estimates.
+Agents give a complexity estimate before major work starts, so you can decide if the work is worth it. They report complexity as exactly one of: `low`, `medium`, `hard`, `too-complex`. They use `too-complex` when the work is too large or too risky to be worth the change. They do not give an estimate after the work is done. They never use hours or other time estimates.
 
 ## Git rules
 
 The agent never commits, pushes, tags, or commits submodule pointer updates. Only the user commits and pushes. The agent may clone, initialize, add, and update submodules, but those operations must not create commits, tags, or remote refs.
+
+## Safety limits
+
+The rules in `AGENTS.md` and the skills direct the agent. They are not a sandbox. Pi does not enforce them. Enabled tools run with the operating-system permissions of the Pi process. For example, an agent with the `bash` tool can technically run `git push`, even though the rules forbid it. When a mistake would be costly, add a technical control. Examples: a container, a restricted user account, read-only credentials, or an extension that asks for approval before a tool runs.
 
 ## Before you finish
 
