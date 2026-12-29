@@ -26,12 +26,13 @@ ACP means agent control plane. An ACP repository holds the instructions, configu
 ## Start
 
 1. Copy this template into a new repository named with the `acp-` prefix.
-2. Initialize submodules with `git submodule update --init --recursive`.
-3. Start Pi in the repository root.
-4. Trust the project when Pi asks.
-5. Read `AGENTS.md`.
-6. Run `scripts/is-it-ready.bash`.
-7. Create the real root `README.md` when the ACP is in use. Then delete this file.
+2. In `AGENTS.md`, follow "Start a project from this template". Change the two bullet lines.
+3. Initialize submodules with `git submodule update --init --recursive`.
+4. Start Pi in the repository root.
+5. Trust the project when Pi asks.
+6. Read `AGENTS.md`.
+7. Run `scripts/is-it-ready.bash`.
+8. Create the real root `README.md` when the ACP is in use. Then delete this file.
 
 ## Submodules
 

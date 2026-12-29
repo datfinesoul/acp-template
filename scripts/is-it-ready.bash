@@ -24,6 +24,8 @@ docs_directory="$root/docs"
 docs_readme="$root/docs/README.md"
 root_readme="$root/README.md"
 
+agents_file="$root/AGENTS.md"
+
 for arg in "$@"; do
   case "$arg" in
     -h|--help) sed -n '3,9p' "$0"; exit 0 ;;
@@ -147,6 +149,40 @@ for entry in ".pi/npm/" ".pi/git/" ".env"; do
     report fail ".gitignore does not ignore $entry" "add '$entry' to .gitignore"
   fi
 done
+
+section "Template or project"
+# The origin remote separates the template from a project. A project must mark
+# AGENTS.md as a project one time. See "Start a project from this template" in
+# AGENTS.md. The markers include the leading list dash, so that the quoted
+# instructions in that section do not match.
+template_origin="git@github.com:datfinesoul/acp-template.git"
+template_marker="- This repository is the ACP template."
+project_marker="- This repository is a project made from the ACP template."
+unconverted_marker="- This repository does not define"
+project_bullet="- This repository is a project made from the ACP template. It keeps the baseline rules and adds the rules that this project needs."
+if [[ ! -f "$agents_file" ]]; then
+  report fail "AGENTS.md missing" "restore AGENTS.md"
+elif origin_url=$(git -C "$root" remote get-url origin 2>/dev/null) && [[ -n "$origin_url" ]]; then
+  if [[ "$origin_url" == "$template_origin" ]]; then
+    if grep -qF -- "$template_marker" "$agents_file" && ! grep -qF -- "$project_marker" "$agents_file"; then
+      report ok "AGENTS.md marks this repository as the ACP template"
+    else
+      report fail "AGENTS.md does not mark this repository as the ACP template" "restore one bullet that starts with: ${template_marker}"
+    fi
+  else
+    agents_ok=1
+    grep -qF -- "$project_marker" "$agents_file" || agents_ok=0
+    grep -qF -- "$template_marker" "$agents_file" && agents_ok=0
+    grep -qF -- "$unconverted_marker" "$agents_file" && agents_ok=0
+    if (( agents_ok )); then
+      report ok "AGENTS.md marks this repository as a project"
+    else
+      report fail "AGENTS.md still describes this repository as the template" "use this bullet: ${project_bullet} Then start the unconverted bullet with 'The template does not define'. See 'Start a project from this template' in AGENTS.md."
+    fi
+  fi
+else
+  report warn "no origin remote; the script cannot tell the template from a project" "add an origin remote, then run the script again"
+fi
 
 section "Skills"
 required_skills=(acp-submodule-workflow acp-ste100 acp-repo-template)

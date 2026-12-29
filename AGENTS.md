@@ -15,10 +15,18 @@ This repository holds instructions, configuration, and Pi resources. Application
 
 ## Scope
 
-- This repository is a template. Add only the parts that a project needs.
-- In this file, "the project" means the repository that contains this file. In this repository, the project is the template.
+- This repository is the ACP template. It holds the baseline rules.
 - Name ACP repositories with the `acp-` prefix.
-- This repository does not define Pi extension module layout, packaging, CI, or AWS policy. Add them only when the user asks for them.
+- This repository does not define Pi extension module layout, packaging, CI, or AWS policy (how the agent operates AWS). Add them only when the user asks for them.
+
+## Start a project from this template
+
+A project keeps the baseline rules of this template and adds the rules that the project needs. When a repository starts from this template, change two bullet lines in the Scope section of this file:
+
+1. Replace the bullet that starts with "This repository is the ACP template." with this bullet: "This repository is a project made from the ACP template. It keeps the baseline rules and adds the rules that this project needs."
+2. Replace the bullet that starts with "This repository does not define" with a bullet that starts with "The template does not define". Keep the rest of that bullet.
+
+Add project rules in new sections at the end of this file, before the block that the `pi-questions` extension manages. Add only the parts that the project needs. `scripts/is-it-ready.bash` reports a failure until you make both changes.
 
 ## Super-repo and submodules
 
