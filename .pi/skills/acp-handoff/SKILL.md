@@ -19,7 +19,7 @@ Write one new handoff file. Return its path. Keep the current session open. Do n
 
 - Follow current repository instructions and applicable documentation skills.
 - Stop implementation while preparing the checkpoint. Do not finish pending work to make the handoff appear complete.
-- Allow only relevant local read-only inspection before writing the file. Do not rerun tests, builds, readiness checks, or installation commands.
+- Allow only relevant local read-only inspection before writing the file. Do not rerun tests, builds, readiness checks, or installation commands. The audit script in the review step is an exception. It reads only the new handoff file.
 - Do not contact remote services, refresh authentication, assume profiles, or check live external state.
 - Do not change source files, settings, existing notes, Git history, refs, the index, or submodule checkouts.
 - Do not create a fresh session or change the current session history.
@@ -105,6 +105,24 @@ The first step must orient the next agent: read current instructions and this ch
 ## Review and return
 
 Read the new file locally before finishing. Check that paths, names, and known state match the available evidence. Check that the newest file contains all essential resume context. Remove secrets and unrelated details. Do not change the underlying task while fixing the handoff.
+
+Run the audit from the control-plane root before you return the path:
+
+```bash
+scripts/check-handoff.bash <new handoff file>
+```
+
+The audit checks the structure and the completeness of the checkpoint only. It does not rerun the validation that the checkpoint records. The audit fails on these defects:
+
+- a missing section or an empty section
+- a literal truncation marker
+- an unreplaced placeholder
+- a filename time that differs from the checkpoint time
+- a file that ends mid-sentence
+
+Read the first lines and the last lines of the new file in separate reads. Do not rely on one whole-file read. Complete the final sentence or step when the tail ends mid-sentence. Rewrite the file when the tail contains a truncation marker. Fix defects in the handoff file only. Rerun the audit until the audit passes. Do not return the path before the audit passes.
+
+If the audit script is absent, check the same properties by hand. Report the missing script as a gap with the returned path. `scripts/is-it-ready.bash` runs the same audit on every file in `notes/handoff/`.
 
 Return the new file's path first. You may include sample requests that illustrate different uses of the checkpoint. Label them as optional examples, not instructions or a required next action. Replace `<handoff path>` with the actual file path. Use a project-relative path for sessions in the repository root. Otherwise, use an absolute path.
 

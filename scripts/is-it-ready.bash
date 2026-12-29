@@ -72,6 +72,7 @@ required_files=(
   .gitignore
   .gitmodules
   .pi/settings.json
+  scripts/check-handoff.bash
   scripts/is-it-ready.bash
   scripts/update-submodules.bash
 )
@@ -309,6 +310,33 @@ for file in templates/repository-settings.json templates/default-branch-ruleset.
     report fail "$file is not valid JSON" "fix the JSON syntax in $file"
   fi
 done
+
+section "Handoffs"
+handoff_checker="$root/scripts/check-handoff.bash"
+handoff_directory="$root/notes/handoff"
+if [[ ! -x "$handoff_checker" ]]; then
+  report fail "scripts/check-handoff.bash missing or not executable" "restore scripts/check-handoff.bash and run: chmod +x scripts/check-handoff.bash"
+elif [[ ! -d "$handoff_directory" ]]; then
+  report warn "no notes/handoff directory; handoff audit skipped" "create a handoff with the acp-handoff skill when a task pauses"
+else
+  handoff_count=0
+  while IFS= read -r handoff_file; do
+    [[ -z "$handoff_file" ]] && continue
+    handoff_count=$((handoff_count + 1))
+    relative_handoff=${handoff_file#"$root"/}
+    audit_output=$($handoff_checker "$handoff_file" 2>&1)
+    audit_status=$?
+    if (( audit_status == 0 )); then
+      report ok "$relative_handoff passes handoff audit"
+    else
+      first_fail=$(printf '%s\n' "$audit_output" | sed -n 's/^\[fail\] //p' | head -n 1 | sed 's/^[^:]*: //')
+      report fail "$relative_handoff fails handoff audit: ${first_fail:-see checker output}" "scripts/check-handoff.bash $relative_handoff"
+    fi
+  done < <(find "$handoff_directory" -maxdepth 1 -type f -name '*.md' -print 2>/dev/null | sort)
+  if (( handoff_count == 0 )); then
+    report warn "notes/handoff/ has no .md files; handoff audit skipped" "create a handoff with the acp-handoff skill when a task pauses"
+  fi
+fi
 
 section "Result"
 printf '  %d ok, %d warn, %d fail\n' "$pass_count" "$warn_count" "$fail_count"

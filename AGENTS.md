@@ -29,6 +29,8 @@ This repository holds instructions, configuration, and Pi resources. Application
 - Use `scripts/update-submodules.bash` to update clean submodules to their configured branches. It is the only approved update method. Run it only when the user asks.
 - Do not switch branches or pull in a submodule on your own initiative.
 - Do not add nested submodules.
+- A submodule is unaware of the super-repo. Never reference the super-repo in a submodule Markdown file. Write submodule paths and procedures relative to the submodule root.
+- A super-repo Markdown file may reference the super-repo and its submodules.
 
 ## Git rules
 
@@ -93,7 +95,18 @@ This repository holds instructions, configuration, and Pi resources. Application
 
 - When the user must run steps, give the complete procedure for the current stage.
 - State the prerequisites and the directory or account where each step runs.
-- Guard each directory change. Example: `cd <path> || exit 1`.
+- Wrap each command block in a subshell with `(` and `)`. Start the subshell with `set -euo pipefail` so a failed command ends only the subshell. Never put a bare `exit` in a command block that the user pastes into an interactive terminal.
+- Commands that you give the user work in the ACP super-repo. Resolve the ACP root with `super="$(git rev-parse --show-toplevel --show-superproject-working-tree | tail -n 1)"`. The command works from the ACP root and from inside a submodule of the ACP. For a path in a submodule:
+
+```bash
+(
+  set -euo pipefail
+  super="$(git rev-parse --show-toplevel --show-superproject-working-tree | tail -n 1)"
+  cd "$super/<submodule>/<path>"
+  ...
+)
+```
+
 - State the expected result of each step, and when to stop.
 - Keep each approval gate separate. Do not combine approvals.
 - Do not pause only to announce that approved work continues.
@@ -102,6 +115,16 @@ This repository holds instructions, configuration, and Pi resources. Application
 
 - Write runbooks and READMEs for the person who reads them.
 - Do not state agent-only rules as rules for people. Keep real safety requirements and approval gates.
+- A submodule procedure stays relative to the submodule root. For a path in a submodule:
+
+```bash
+(
+  set -euo pipefail
+  cd "$(git rev-parse --show-toplevel)/<path>"
+  ...
+)
+```
+
 - Before a bulk rewrite or a large restructure of Markdown, propose it and get approval.
 - A request to change one part does not authorize changes to unrelated content.
 
