@@ -201,7 +201,9 @@ fi
 section "Markdown"
 # Prose paragraphs stay on one line. Report a prose line that continues on
 # the next line. Skip code fences, lists, tables, headings, quotes, HTML, and
-# indented lines. Skip the vendored acp-ste100 skill.
+# indented lines. Skip the vendored acp-ste100 skill. Skip blocks that a Pi
+# extension manages between <!-- name:rule:start --> and <!-- name:rule:end -->
+# markers, because the extension writes those lines.
 wrapped_files=()
 while IFS= read -r markdown_file; do
   [[ -z "$markdown_file" ]] && continue
@@ -219,6 +221,9 @@ while IFS= read -r markdown_file; do
     fence { next }
     NR == 1 && $0 == "---" { front = 1; next }
     front { if ($0 == "---") front = 0; next }
+    /^<!-- [a-z-]+:[a-z-]+:start -->$/ { managed = 1; previous = 0; next }
+    /^<!-- [a-z-]+:[a-z-]+:end -->$/ { managed = 0; previous = 0; next }
+    managed { next }
     {
       current = prose($0)
       if (previous && current) { print NR - 1; found = 1; exit }
