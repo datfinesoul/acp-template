@@ -31,6 +31,9 @@ The settings payload does not set `visibility`. Ask the user for the intended vi
    - `.pi/skills/`
    - `scripts/`
    - `templates/`
+
+   Then change the two bullet lines in `AGENTS.md` as its section "Start a project from this template" describes.
+
 4. Apply `templates/repository-settings.json` with `PATCH /repos/<owner>/<repo>`. Add the `visibility` value that the user confirmed. Only fields that this endpoint accepts belong in the payload. The endpoint ignores unknown fields without an error.
 5. Enable Dependabot security updates with `PUT /repos/<owner>/<repo>/automated-security-fixes`. `PATCH /repos/<owner>/<repo>` has no field for this setting.
 6. Set the complete topic list with `PUT /repos/<owner>/<repo>/topics`.

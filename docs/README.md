@@ -26,12 +26,13 @@ ACP means agent control plane. An ACP repository holds the instructions, configu
 ## Start
 
 1. Copy this template into a new repository named with the `acp-` prefix.
-2. Initialize submodules with `git submodule update --init --recursive`.
-3. Start Pi in the repository root.
-4. Trust the project when Pi asks.
-5. Read `AGENTS.md`.
-6. Run `scripts/is-it-ready.bash`.
-7. Create the real root `README.md` when the ACP is in use. Then delete this file.
+2. In `AGENTS.md`, follow "Start a project from this template". Change the two bullet lines.
+3. Initialize submodules with `git submodule update --init --recursive`.
+4. Start Pi in the repository root.
+5. Trust the project when Pi asks.
+6. Read `AGENTS.md`.
+7. Run `scripts/is-it-ready.bash`.
+8. Create the real root `README.md` when the ACP is in use. Then delete this file.
 
 ## Submodules
 
@@ -67,7 +68,7 @@ Load the matching skill before the related work:
 | `acp-handoff` | Experimental. Only when the user asks for a handoff or checkpoint. Saves a self-contained checkpoint so a fresh agent can resume the task |
 | `acp-issue-authoring` | Optional. Only when you ask to write or publish an issue. Drafts in the reply, asks before it publishes, and verifies the published issue |
 
-The handoff skill writes a new dated file under `notes/handoff/`. It uses only local read-only inspection. It does not rerun tests, contact remote services, or continue the work. After it writes the file, it suggests outdated handoffs to remove. It removes a file only after you approve it.
+The handoff skill writes a new dated file under `notes/handoff/`. It uses only local read-only inspection. It does not rerun tests, contact remote services, or continue the work. Before it returns the path, it runs `scripts/check-handoff.bash` on the new file. `scripts/is-it-ready.bash` runs the same audit on every file in `notes/handoff/`. After it writes the file, it suggests outdated handoffs to remove. It removes a file only after you approve it.
 
 ACP-owned skills use the `acp-` prefix. User and project skills may use other names. Use `/skill:<name>` to load a skill explicitly.
 

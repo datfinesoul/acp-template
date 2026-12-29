@@ -24,6 +24,8 @@ docs_directory="$root/docs"
 docs_readme="$root/docs/README.md"
 root_readme="$root/README.md"
 
+agents_file="$root/AGENTS.md"
+
 for arg in "$@"; do
   case "$arg" in
     -h|--help) sed -n '3,9p' "$0"; exit 0 ;;
@@ -72,6 +74,7 @@ required_files=(
   .gitignore
   .gitmodules
   .pi/settings.json
+  scripts/check-handoff.bash
   scripts/is-it-ready.bash
   scripts/update-submodules.bash
 )
@@ -147,6 +150,40 @@ for entry in ".pi/npm/" ".pi/git/" ".env"; do
   fi
 done
 
+section "Template or project"
+# The origin remote separates the template from a project. A project must mark
+# AGENTS.md as a project one time. See "Start a project from this template" in
+# AGENTS.md. The markers include the leading list dash, so that the quoted
+# instructions in that section do not match.
+template_origin="git@github.com:datfinesoul/acp-template.git"
+template_marker="- This repository is the ACP template."
+project_marker="- This repository is a project made from the ACP template."
+unconverted_marker="- This repository does not define"
+project_bullet="- This repository is a project made from the ACP template. It keeps the baseline rules and adds the rules that this project needs."
+if [[ ! -f "$agents_file" ]]; then
+  report fail "AGENTS.md missing" "restore AGENTS.md"
+elif origin_url=$(git -C "$root" remote get-url origin 2>/dev/null) && [[ -n "$origin_url" ]]; then
+  if [[ "$origin_url" == "$template_origin" ]]; then
+    if grep -qF -- "$template_marker" "$agents_file" && ! grep -qF -- "$project_marker" "$agents_file"; then
+      report ok "AGENTS.md marks this repository as the ACP template"
+    else
+      report fail "AGENTS.md does not mark this repository as the ACP template" "restore one bullet that starts with: ${template_marker}"
+    fi
+  else
+    agents_ok=1
+    grep -qF -- "$project_marker" "$agents_file" || agents_ok=0
+    grep -qF -- "$template_marker" "$agents_file" && agents_ok=0
+    grep -qF -- "$unconverted_marker" "$agents_file" && agents_ok=0
+    if (( agents_ok )); then
+      report ok "AGENTS.md marks this repository as a project"
+    else
+      report fail "AGENTS.md still describes this repository as the template" "use this bullet: ${project_bullet} Then start the unconverted bullet with 'The template does not define'. See 'Start a project from this template' in AGENTS.md."
+    fi
+  fi
+else
+  report warn "no origin remote; the script cannot tell the template from a project" "add an origin remote, then run the script again"
+fi
+
 section "Skills"
 required_skills=(acp-submodule-workflow acp-ste100 acp-repo-template)
 for skill in "${required_skills[@]}"; do
@@ -200,7 +237,9 @@ fi
 section "Markdown"
 # Prose paragraphs stay on one line. Report a prose line that continues on
 # the next line. Skip code fences, lists, tables, headings, quotes, HTML, and
-# indented lines. Skip the vendored acp-ste100 skill.
+# indented lines. Skip the vendored acp-ste100 skill. Skip blocks that a Pi
+# extension manages between <!-- name:rule:start --> and <!-- name:rule:end -->
+# markers, because the extension writes those lines.
 wrapped_files=()
 while IFS= read -r markdown_file; do
   [[ -z "$markdown_file" ]] && continue
@@ -218,6 +257,9 @@ while IFS= read -r markdown_file; do
     fence { next }
     NR == 1 && $0 == "---" { front = 1; next }
     front { if ($0 == "---") front = 0; next }
+    /^<!-- [a-z-]+:[a-z-]+:start -->$/ { managed = 1; previous = 0; next }
+    /^<!-- [a-z-]+:[a-z-]+:end -->$/ { managed = 0; previous = 0; next }
+    managed { next }
     {
       current = prose($0)
       if (previous && current) { print NR - 1; found = 1; exit }
@@ -309,6 +351,33 @@ for file in templates/repository-settings.json templates/default-branch-ruleset.
     report fail "$file is not valid JSON" "fix the JSON syntax in $file"
   fi
 done
+
+section "Handoffs"
+handoff_checker="$root/scripts/check-handoff.bash"
+handoff_directory="$root/notes/handoff"
+if [[ ! -x "$handoff_checker" ]]; then
+  report fail "scripts/check-handoff.bash missing or not executable" "restore scripts/check-handoff.bash and run: chmod +x scripts/check-handoff.bash"
+elif [[ ! -d "$handoff_directory" ]]; then
+  report warn "no notes/handoff directory; handoff audit skipped" "create a handoff with the acp-handoff skill when a task pauses"
+else
+  handoff_count=0
+  while IFS= read -r handoff_file; do
+    [[ -z "$handoff_file" ]] && continue
+    handoff_count=$((handoff_count + 1))
+    relative_handoff=${handoff_file#"$root"/}
+    audit_output=$($handoff_checker "$handoff_file" 2>&1)
+    audit_status=$?
+    if (( audit_status == 0 )); then
+      report ok "$relative_handoff passes handoff audit"
+    else
+      first_fail=$(printf '%s\n' "$audit_output" | sed -n 's/^\[fail\] //p' | head -n 1 | sed 's/^[^:]*: //')
+      report fail "$relative_handoff fails handoff audit: ${first_fail:-see checker output}" "scripts/check-handoff.bash $relative_handoff"
+    fi
+  done < <(find "$handoff_directory" -maxdepth 1 -type f -name '*.md' -print 2>/dev/null | sort)
+  if (( handoff_count == 0 )); then
+    report warn "notes/handoff/ has no .md files; handoff audit skipped" "create a handoff with the acp-handoff skill when a task pauses"
+  fi
+fi
 
 section "Result"
 printf '  %d ok, %d warn, %d fail\n' "$pass_count" "$warn_count" "$fail_count"
